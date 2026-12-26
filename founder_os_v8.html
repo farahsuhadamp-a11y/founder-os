@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#3F624D">
+<title>FOUNDER OS</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-a: #F4F7F2; --bg-b: #E6EFE3;
+    --accent: #3F624D; --accent-soft: #E5EFE8;
+    --ink: #1C231F; --muted: #647068;
+  }
+  [data-theme="linen"] {
+    --bg-a: #FAF7F2; --bg-b: #EFE8DC;
+    --accent: #5C4B3B; --accent-soft: #F2EBE0;
+    --ink: #241F1B; --muted: #766C63;
+  }
+  [data-theme="sky"] {
+    --bg-a: #F2F6FA; --bg-b: #E2ECF5;
+    --accent: #2E526E; --accent-soft: #E4EEF5;
+    --ink: #1B242B; --muted: #5F6F7B;
+  }
+  [data-theme="minimal"] {
+    --bg-a: #F7F7F5; --bg-b: #EFEFEA;
+    --accent: #1F2421; --accent-soft: #EAEAE6;
+    --ink: #1F2421; --muted: #6F6E69;
+  }
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: linear-gradient(155deg, var(--bg-a) 0%, var(--bg-b) 100%);
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+  #custom-bg-layer {
+    position: fixed; inset: 0; z-index: -2; background-size: cover; background-position: center; background-repeat: no-repeat; pointer-events: none;
+  }
+  #custom-bg-scrim {
+    position: fixed; inset: 0; z-index: -1; background: rgba(255,255,255,0.52); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); pointer-events: none;
+  }
+  .glass {
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.94);
+    box-shadow: 0 10px 30px -12px rgba(28, 35, 31, 0.12);
+    border-radius: 22px;
+  }
+  .btn-accent { background: var(--accent); color: #fff; border-radius: 14px; transition: transform 0.12s; }
+  .btn-accent:active { transform: scale(0.96); }
+  .btn-soft { background: var(--accent-soft); color: var(--accent); border-radius: 12px; transition: transform 0.12s; }
+  .btn-soft:active { transform: scale(0.96); }
+  .nav-btn { color: var(--muted); transition: color 0.15s; }
+  .nav-btn.active { color: var(--accent); font-weight: 800; }
+  .branch-pill {
+    padding: 5px 11px; border-radius: 9999px; font-size: 11px; font-weight: 700;
+    border: 1px solid rgba(0,0,0,0.08); background: rgba(255,255,255,0.75);
+  }
+  .branch-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .pop-in { animation: popIn 0.22s ease-out; }
+  @keyframes popIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  #toast { transition: all 0.25s; transform: translate(-50%, 16px); opacity: 0; pointer-events: none; }
+  #toast.show { transform: translate(-50%, 0); opacity: 1; }
+  .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 12px); }
+</style>
+</head>
+<body class="min-h-screen pb-28" data-theme="matcha">
+
+<div id="custom-bg-layer"></div>
+<div id="custom-bg-scrim"></div>
+
+<!-- Clean Header -->
+<header class="sticky top-0 z-20 px-4 pt-3 pb-2 max-w-xl mx-auto">
+  <div class="glass px-4 py-2.5 flex items-center justify-between">
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 class="text-sm font-extrabold tracking-tight">FOUNDER OS</h1>
+        <span id="badge-mode" class="text-[9px] font-bold px-2 py-0.5 rounded-full" style="background: var(--accent-soft); color: var(--accent);">CUTI</span>
+      </div>
+      <p id="header-date" class="text-[11px]" style="color: var(--muted);"></p>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button onclick="openModal('modal-alarm')" title="Alarm" class="btn-soft w-8 h-8 flex items-center justify-center text-sm">⏰</button>
+      <button onclick="openModal('modal-theme')" title="Wallpaper" class="btn-soft w-8 h-8 flex items-center justify-center text-sm">🎨</button>
+      <button onclick="openQuickAdd()" class="btn-accent w-8 h-8 flex items-center justify-center text-lg font-medium">+</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-xl mx-auto px-4 pt-1 space-y-3.5">
+
+  <!-- TAB 1: HOME (Calm & Minimal) -->
+  <section id="tab-home" class="space-y-3.5 pop-in">
+    <!-- 1-Line Safe Spend Status -->
+    <div class="glass px-4 py-3 flex items-center justify-between cursor-pointer" onclick="switchTab('money')">
+      <div class="flex items-center gap-2.5">
+        <span class="text-lg">💸</span>
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--muted);">Safe Spend Hari Ni</p>
+          <p id="home-safe-spend" class="text-base font-extrabold tabular-nums">RM 0.00</p>
+        </div>
+      </div>
+      <span class="text-[11px] font-semibold" style="color: var(--accent);">Money →</span>
+    </div>
+
+    <!-- Next Up Routine (1 Card Only) -->
+    <div class="glass p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <p class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--accent);">Next Up • Solat & Rutin</p>
+        <button onclick="toggleFullSchedule()" id="btn-toggle-sched" class="text-[11px] font-semibold" style="color: var(--muted);">Lihat semua</button>
+      </div>
+      <div id="next-routine-box" class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-white/75 border border-black/5">
+        <div>
+          <p id="next-routine-label" class="text-sm font-bold">Loading...</p>
+          <p id="next-routine-time" class="text-[11px]" style="color: var(--muted);"></p>
+        </div>
+        <button onclick="markNextRoutineDone()" class="btn-accent px-3 py-1.5 text-xs font-semibold">Done ✓</button>
+      </div>
+      <div id="full-schedule-list" class="hidden divide-y divide-black/5 pt-1"></div>
+    </div>
+
+    <!-- Top 3 Priorities -->
+    <div class="glass p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold">Fokus Utama (Max 3)</h3>
+        <button onclick="openFocusModal()" class="btn-soft px-2.5 py-1 text-[11px] font-bold">⏱ 5m</button>
+      </div>
+      <div id="today-tasks-list" class="space-y-2"></div>
+    </div>
+
+    <!-- Quick Parking Lot -->
+    <div class="glass p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold">Parking Lot</h3>
+        <button onclick="copyAllNotes(this)" class="btn-soft px-2.5 py-1 text-[10px] font-bold">Copy All</button>
+      </div>
+      <div class="flex gap-2">
+        <input id="quick-note-input" type="text" placeholder="Park poin laju-laju..." onkeydown="if(event.key==='Enter') addNote()" class="flex-1 px-3 py-2 text-xs rounded-xl bg-white/85 border border-black/10 outline-none">
+        <button onclick="addNote()" class="btn-accent px-3.5 py-2 text-xs font-semibold">Park</button>
+      </div>
+      <div id="notes-list" class="space-y-2"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: WORK (YS Autoworld HQ) -->
+  <section id="tab-work" class="hidden space-y-3.5 pop-in">
+    <div class="glass p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-extrabold">YS Autoworld HQ</h2>
+          <p class="text-[11px]" style="color: var(--muted);">Marketing Manager • 3 Cawangan</p>
+        </div>
+        <span id="ys-progress" class="text-xs font-bold px-2.5 py-1 rounded-full" style="background: var(--accent-soft); color: var(--accent);">0/0</span>
+      </div>
+      <div class="flex gap-1.5 flex-wrap">
+        <button onclick="setYsBranch('All')" id="ys-tab-All" class="branch-pill active">All</button>
+        <button onclick="setYsBranch('Kuantan')" id="ys-tab-Kuantan" class="branch-pill">Kuantan</button>
+        <button onclick="setYsBranch('Kemaman')" id="ys-tab-Kemaman" class="branch-pill">Kemaman</button>
+        <button onclick="setYsBranch('Triang')" id="ys-tab-Triang" class="branch-pill">Triang</button>
+      </div>
+      <div id="ys-tasks-list" class="space-y-2"></div>
+      <div class="flex gap-2 pt-1">
+        <input id="ys-new-task" type="text" placeholder="Tambah tugasan cawangan..." onkeydown="if(event.key==='Enter') addYsTask()" class="flex-1 px-3 py-2 text-xs rounded-xl bg-white/85 border border-black/10 outline-none">
+        <button onclick="addYsTask()" class="btn-accent px-3.5 py-2 text-xs font-semibold">+ Add</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: MONEY -->
+  <section id="tab-money" class="hidden space-y-3.5 pop-in">
+    <div class="glass p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-bold">Bajet Bulanan</h3>
+        <button onclick="exportExcel()" class="btn-soft px-2.5 py-1 text-[11px] font-bold">↓ .xlsx</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-[10px] font-bold" style="color: var(--muted);">Bajet Belanja (RM)</label>
+          <input id="input-budget" type="number" placeholder="0.00" onchange="saveBudget()" class="w-full mt-1 px-3 py-2 text-sm rounded-xl bg-white/85 border border-black/10 outline-none">
+        </div>
+        <div>
+          <label class="text-[10px] font-bold" style="color: var(--muted);">Target Simpanan (RM)</label>
+          <input id="input-savings-target" type="number" placeholder="0.00" onchange="saveBudget()" class="w-full mt-1 px-3 py-2 text-sm rounded-xl bg-white/85 border border-black/10 outline-none">
+        </div>
+      </div>
+    </div>
+
+    <div class="glass p-4 space-y-2.5">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-bold">Wealth & Simpanan</h3>
+        <button onclick="openQuickAdd('wealth')" class="btn-soft px-2.5 py-1 text-[11px] font-bold">+ Update</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div class="p-3 rounded-2xl bg-white/70"><p style="color: var(--muted);">ASNB / ASB</p><p id="bal-asnb" class="font-extrabold text-sm mt-0.5 tabular-nums">RM 0.00</p></div>
+        <div class="p-3 rounded-2xl bg-white/70"><p style="color: var(--muted);">KWSP / EPF</p><p id="bal-kwsp" class="font-extrabold text-sm mt-0.5 tabular-nums">RM 0.00</p></div>
+        <div class="p-3 rounded-2xl bg-white/70"><p style="color: var(--muted);">Emergency</p><p id="bal-emergency" class="font-extrabold text-sm mt-0.5 tabular-nums">RM 0.00</p></div>
+        <div class="p-3 rounded-2xl bg-white/70"><p style="color: var(--muted);">Business Fund</p><p id="bal-business" class="font-extrabold text-sm mt-0.5 tabular-nums">RM 0.00</p></div>
+      </div>
+    </div>
+
+    <div class="glass p-4 space-y-2.5">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-bold">Transaksi</h3>
+        <button onclick="openQuickAdd('expense')" class="btn-soft px-2.5 py-1 text-[11px] font-bold">+ Rekod</button>
+      </div>
+      <div id="tx-list" class="divide-y divide-black/5"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: PLAN (Exercise, Roadmap & Add to Home Guide) -->
+  <section id="tab-plan" class="hidden space-y-3.5 pop-in">
+    <div class="glass p-4 space-y-2.5">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-bold">Exercise Mingguan</h3>
+        <span id="exercise-progress" class="text-xs font-bold px-2 py-0.5 rounded-full" style="background: var(--accent-soft); color: var(--accent);">0/2</span>
+      </div>
+      <div id="exercise-list" class="space-y-1.5"></div>
+      <div class="flex gap-2">
+        <input id="ex-type" type="text" placeholder="Walk, Gym, Badminton..." class="flex-1 px-3 py-2 text-xs rounded-xl bg-white/85 border border-black/10 outline-none">
+        <button onclick="addExercise()" class="btn-accent px-3.5 py-2 text-xs font-semibold">+ Log</button>
+      </div>
+    </div>
+
+    <div class="glass p-4 space-y-2 text-xs">
+      <h3 class="text-sm font-bold mb-1">2027–2029 Roadmap</h3>
+      <p><strong>2027 (Prepare):</strong> Reset bajet, belajar P&L/cash flow, kaji industri.</p>
+      <p><strong>2028 (Validate):</strong> Pilot kecil 1–2 konsep, kira break-even.</p>
+      <p><strong>2029 (Build):</strong> SOP, compliance & operasi stabil.</p>
+    </div>
+
+    <div class="glass p-4 space-y-1.5 text-xs">
+      <h3 class="text-sm font-bold">📲 Letak kat Home Screen</h3>
+      <p style="color: var(--muted);">Buka fail ni guna <strong>Chrome</strong> → tekan <strong>⋮</strong> (kanan atas) → pilih <strong>Add to Home screen</strong>. Untuk alarm yang berbunyi walaupun skrin mati, tekan <strong>⏰ → Sync .ics</strong> untuk masuk ke kalendar telefon.</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- 4-Tab Floating Bottom Nav -->
+<nav class="fixed bottom-3 left-4 right-4 max-w-md mx-auto z-20 safe-bottom">
+  <div class="glass grid grid-cols-4 h-14 px-1">
+    <button onclick="switchTab('home')" id="nav-home" class="nav-btn active flex flex-col items-center justify-center text-[10px]">
+      <span class="text-base leading-none mb-0.5">◉</span><span>Home</span>
+    </button>
+    <button onclick="switchTab('work')" id="nav-work" class="nav-btn flex flex-col items-center justify-center text-[10px]">
+      <span class="text-base leading-none mb-0.5">🚗</span><span>Work</span>
+    </button>
+    <button onclick="switchTab('money')" id="nav-money" class="nav-btn flex flex-col items-center justify-center text-[10px]">
+      <span class="text-xs font-extrabold leading-none mb-1">RM</span><span>Money</span>
+    </button>
+    <button onclick="switchTab('plan')" id="nav-plan" class="nav-btn flex flex-col items-center justify-center text-[10px]">
+      <span class="text-base leading-none mb-0.5">▤</span><span>Plan</span>
+    </button>
+  </div>
+</nav>
+
+<!-- Alarm Modal -->
+<div id="modal-alarm" class="fixed inset-0 z-40 hidden bg-black/30 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+  <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3.5 pop-in">
+    <div class="flex justify-between items-center">
+      <h3 class="text-sm font-bold">⏰ Alarm & Reminders</h3>
+      <button onclick="closeModal('modal-alarm')" class="text-lg opacity-50">×</button>
+    </div>
+    <p class="text-[11px]" style="color: var(--muted);">Set alarm masa app terbuka. Untuk alarm native telefon (skrin mati), tekan <strong>Sync .ics</strong>.</p>
+    <div class="flex gap-2">
+      <input id="alarm-time" type="time" class="px-3 py-2 text-xs rounded-xl border border-black/10 outline-none">
+      <input id="alarm-label" type="text" placeholder="Cth: Reply leads / Zohor" class="flex-1 px-3 py-2 text-xs rounded-xl border border-black/10 outline-none">
+      <button onclick="addAlarm()" class="btn-accent px-3 py-2 text-xs font-semibold">Set</button>
+    </div>
+    <div id="alarm-list" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+    <div class="flex gap-2 pt-1">
+      <button onclick="testAlarmSound()" class="btn-soft flex-1 py-2 text-xs font-semibold">🔊 Test Bunyi</button>
+      <button onclick="exportICS()" class="btn-accent flex-1 py-2 text-xs font-semibold">📅 Sync .ics</button>
+    </div>
+  </div>
+</div>
+
+<!-- Theme & Wallpaper Modal -->
+<div id="modal-theme" class="fixed inset-0 z-40 hidden bg-black/30 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+  <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3.5 pop-in">
+    <div class="flex justify-between items-center">
+      <h3 class="text-sm font-bold">Vibe & Wallpaper</h3>
+      <button onclick="closeModal('modal-theme')" class="text-lg opacity-50">×</button>
+    </div>
+    <div class="grid grid-cols-3 gap-2 text-[10px] font-bold">
+      <button onclick="applyPresetBg('kyoto')" class="p-2 rounded-xl bg-black/5">🇯🇵 Kyoto</button>
+      <button onclick="applyPresetBg('swiss')" class="p-2 rounded-xl bg-black/5">🇨🇭 Alps</button>
+      <button onclick="applyPresetBg('beach')" class="p-2 rounded-xl bg-black/5">🏝️ Ocean</button>
+      <button onclick="applyPresetBg('cafe')" class="p-2 rounded-xl bg-black/5">☕ Cafe</button>
+      <button onclick="applyPresetBg('forest')" class="p-2 rounded-xl bg-black/5">🌲 Pine</button>
+      <button onclick="clearCustomBg()" class="p-2 rounded-xl bg-red-50 text-red-600">Reset</button>
+    </div>
+    <div class="grid grid-cols-4 gap-1.5 text-[10px] font-semibold">
+      <button onclick="setDayMode('auto')" class="py-1.5 rounded-lg bg-black/5">Auto</button>
+      <button onclick="setDayMode('leave')" class="py-1.5 rounded-lg bg-black/5">Cuti</button>
+      <button onclick="setDayMode('work')" class="py-1.5 rounded-lg bg-black/5">Work</button>
+      <button onclick="setDayMode('sun')" class="py-1.5 rounded-lg bg-black/5">Sun</button>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Add Modal -->
+<div id="modal-add" class="fixed inset-0 z-40 hidden bg-black/30 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5 pop-in">
+    <div class="flex justify-between items-center">
+      <h3 class="text-sm font-bold">Quick Add</h3>
+      <button onclick="closeModal('modal-add')" class="text-lg opacity-50">×</button>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="setAddMode('task')" id="mode-task" class="flex-1 py-1.5 text-xs rounded-xl font-semibold">Task</button>
+      <button onclick="setAddMode('expense')" id="mode-expense" class="flex-1 py-1.5 text-xs rounded-xl font-semibold">Belanja</button>
+      <button onclick="setAddMode('wealth')" id="mode-wealth" class="flex-1 py-1.5 text-xs rounded-xl font-semibold">Wealth</button>
+    </div>
+    <div id="form-task" class="space-y-2.5">
+      <input id="task-title" type="text" placeholder="Apa fokus utama?" class="w-full px-3 py-2.5 text-sm border border-black/10 rounded-xl outline-none">
+      <button onclick="addTask()" class="btn-accent w-full py-2.5 text-sm font-semibold">Simpan Task</button>
+    </div>
+    <div id="form-expense" class="hidden space-y-2.5">
+      <input id="tx-desc" type="text" placeholder="Cth: Matcha, Petrol, Lunch" class="w-full px-3 py-2.5 text-sm border border-black/10 rounded-xl outline-none">
+      <div class="grid grid-cols-2 gap-2">
+        <input id="tx-amount" type="number" step="0.01" placeholder="RM 0.00" class="w-full px-3 py-2.5 text-sm border border-black/10 rounded-xl outline-none">
+        <select id="tx-category" class="w-full px-3 py-2.5 text-sm border border-black/10 rounded-xl bg-white outline-none">
+          <option>Food & Drinks</option><option>Petrol / Toll</option><option>Groceries</option><option>Bills</option><option>Personal</option>
+        </select>
+      </div>
+      <button onclick="addTransaction()" class="btn-accent w-full py-2.5 text-sm font-semibold">Rekod Belanja</button>
+    </div>
+    <div id="form-wealth" class="hidden space-y-2.5">
+      <select id="wealth-account" class="w-full px-3 py-2.5 text-sm border border-black/10 rounded-xl bg-white outline-none">
+        <option value="asnb">ASNB / ASB</option><option value="kwsp">KWSP / EPF</option><option value="emergency">Emergency Fund</option><option value="business">Business Fund</option>
+      </select>
+      <input id="wealth-amount" type="number" step="0.01" placeholder="Baki Baru (RM)" class="w-full px-3 py-2.5 text-sm border border-black/10 rounded-xl outline-none">
+      <button onclick="updateWealth()" class="btn-accent w-full py-2.5 text-sm font-semibold">Update Baki</button>
+    </div>
+  </div>
+</div>
+
+<!-- Focus Timer -->
+<div id="modal-focus" class="fixed inset-0 z-40 hidden text-white flex flex-col items-center justify-center p-6 text-center" style="background: var(--accent);">
+  <button onclick="closeFocus()" class="absolute top-6 right-6 text-white/70 text-2xl">×</button>
+  <p class="text-xs uppercase tracking-widest text-white/70 mb-2">Focus Session</p>
+  <div id="focus-display" class="text-6xl font-extrabold tabular-nums mb-8">05:00</div>
+  <div class="flex gap-3">
+    <button onclick="toggleFocusTimer()" id="focus-toggle-btn" class="px-7 py-2.5 rounded-2xl bg-white text-sm font-bold" style="color: var(--accent);">Start</button>
+    <button onclick="resetFocusTimer()" class="px-4 py-2.5 rounded-2xl bg-white/15 text-white text-sm font-medium">Reset</button>
+  </div>
+</div>
+
+<div id="toast" class="fixed bottom-20 left-1/2 z-50 px-4 py-2 rounded-full text-xs font-semibold text-white shadow-lg" style="background: var(--ink);"></div>
+
+<script>
+const TRAVEL_PRESETS = {
+  kyoto: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1400&q=80',
+  swiss: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1400&q=80',
+  beach: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1400&q=80',
+  cafe: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1400&q=80',
+  forest: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1400&q=80'
+};
+const DEFAULT_ROUTINES = [
+  { id: 'r1', label: 'Subuh', time: '06:00', done: false },
+  { id: 'r2', label: 'Breakfast & Ready', time: '08:00', done: false },
+  { id: 'r3', label: 'Zohor & Lunch', time: '13:15', done: false },
+  { id: 'r4', label: 'Asar & Wrap Up', time: '16:30', done: false },
+  { id: 'r5', label: 'Maghrib', time: '19:15', done: false },
+  { id: 'r6', label: 'Isyak & Dinner', time: '20:30', done: false }
+];
+
+let state = JSON.parse(localStorage.getItem('founder_os_v7') || 'null') || {
+  theme: 'matcha', dayMode: 'auto', budget: 0, savingsTarget: 0,
+  tasks: [], transactions: [], notes: [], exercises: [],
+  wealth: { asnb: 0, kwsp: 0, emergency: 0, business: 0 },
+  routines: DEFAULT_ROUTINES,
+  ysBranch: 'All',
+  ysTasks: [
+    { id: 'y1', branch: 'Kuantan', text: 'Check TikTok & Meta Ads CPL + reply hot leads', done: false },
+    { id: 'y2', branch: 'Kuantan', text: 'Brief team for showroom content shoot', done: false },
+    { id: 'y3', branch: 'Kemaman', text: 'Follow up weekly promo posting', done: false },
+    { id: 'y4', branch: 'Triang', text: 'Confirm stock highlight poster & WA blast', done: false }
+  ],
+  alarms: [{ id: 'a1', time: '13:15', label: 'Zohor & Lunch', triggeredDate: '' }],
+  customBg: TRAVEL_PRESETS.kyoto
+};
+
+let showFullSchedule = false;
+
+function save(msg) {
+  localStorage.setItem('founder_os_v7', JSON.stringify(state));
+  render();
+  if (msg) showToast(msg);
+}
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+function getTodayStr() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }); }
+function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function render() {
+  const now = new Date();
+  document.getElementById('header-date').textContent = now.toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kuala_Lumpur' });
+  const bgLayer = document.getElementById('custom-bg-layer');
+  const bgScrim = document.getElementById('custom-bg-scrim');
+  if (state.customBg) { bgLayer.style.backgroundImage = `url('${state.customBg}')`; bgScrim.style.display = 'block'; }
+  else { bgLayer.style.backgroundImage = 'none'; bgScrim.style.display = 'none'; }
+
+  // Safe Spend
+  const todayStr = getTodayStr(), mPref = todayStr.slice(0, 7);
+  let mSpend = 0;
+  state.transactions.forEach(t => { if (t.date.startsWith(mPref)) mSpend += Number(t.amount); });
+  const daysLeft = Math.max(1, new Date(now.getFullYear(), now.getMonth()+1, 0).getDate() - now.getDate() + 1);
+  const safeDaily = state.budget > 0 ? Math.max(0, state.budget - mSpend) / daysLeft : 0;
+  document.getElementById('home-safe-spend').textContent = `RM ${safeDaily.toFixed(2)}`;
+
+  // Next Up Routine
+  const nextR = state.routines.find(r => !r.done);
+  document.getElementById('next-routine-label').textContent = nextR ? nextR.label : 'Semua rutin selesai ✨';
+  document.getElementById('next-routine-time').textContent = nextR ? `Sasaran: ${nextR.time}` : 'Rehat & tenang.';
+  const schedList = document.getElementById('full-schedule-list');
+  schedList.classList.toggle('hidden', !showFullSchedule);
+  schedList.innerHTML = state.routines.map(r => `
+    <label class="flex justify-between py-2 text-xs cursor-pointer">
+      <span class="${r.done ? 'line-through opacity-50' : ''}"><input type="checkbox" ${r.done ? 'checked' : ''} onchange="toggleRoutine('${r.id}')" class="mr-2">${r.label}</span>
+      <span style="color:var(--muted);">${r.time}</span>
+    </label>
+  `).join('');
+
+  // Top 3 Tasks
+  const tList = document.getElementById('today-tasks-list');
+  tList.innerHTML = state.tasks.length ? state.tasks.map(t => `
+    <div class="flex justify-between items-center p-2.5 rounded-xl bg-white/75 text-xs">
+      <label class="flex items-center gap-2 flex-1"><input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask('${t.id}')"><span class="${t.done ? 'line-through opacity-50' : 'font-semibold'}">${escapeHtml(t.title)}</span></label>
+      <button onclick="deleteTask('${t.id}')" class="opacity-40 px-1">×</button>
+    </div>
+  `).join('') : '<p class="text-xs text-center py-1" style="color:var(--muted);">Belum ada fokus utama. Tekan + untuk tambah.</p>';
+
+  // Notes
+  const nList = document.getElementById('notes-list');
+  nList.innerHTML = state.notes.length ? state.notes.slice().reverse().map(n => `
+    <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl bg-white/75 text-xs">
+      <div class="flex-1 whitespace-pre-wrap break-words">${escapeHtml(n.text)}</div>
+      <button onclick="copyNote('${n.id}', this)" class="btn-soft px-2 py-1 text-[10px] font-bold">Copy</button>
+      <button onclick="deleteNote('${n.id}')" class="opacity-40 px-1">×</button>
+    </div>
+  `).join('') : '';
+
+  // YS Autoworld
+  ['All','Kuantan','Kemaman','Triang'].forEach(b => document.getElementById(`ys-tab-${b}`).classList.toggle('active', state.ysBranch === b));
+  const fYs = state.ysBranch === 'All' ? state.ysTasks : state.ysTasks.filter(x => x.branch === state.ysBranch);
+  document.getElementById('ys-progress').textContent = `${fYs.filter(x => x.done).length}/${fYs.length}`;
+  document.getElementById('ys-tasks-list').innerHTML = fYs.map(t => `
+    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/80 text-xs">
+      <label class="flex items-start gap-2 flex-1"><input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleYsTask('${t.id}')" class="mt-0.5"><span class="${t.done ? 'line-through opacity-50' : 'font-semibold'}">${escapeHtml(t.text)}</span></label>
+      <span class="text-[9px] font-bold px-2 py-0.5 rounded-full" style="background:var(--accent-soft); color:var(--accent);">${t.branch}</span>
+      <button onclick="deleteYsTask('${t.id}')" class="opacity-40 px-1">×</button>
+    </div>
+  `).join('');
+
+  // Money
+  document.getElementById('input-budget').value = state.budget || '';
+  document.getElementById('input-savings-target').value = state.savingsTarget || '';
+  ['asnb','kwsp','emergency','business'].forEach(k => document.getElementById(`bal-${k}`).textContent = `RM ${Number(state.wealth[k]||0).toFixed(2)}`);
+  document.getElementById('tx-list').innerHTML = state.transactions.length ? state.transactions.slice().reverse().map(t => `
+    <div class="flex justify-between py-2 text-xs"><span>${escapeHtml(t.desc)} <span style="color:var(--muted);">(${t.category})</span></span><span class="font-bold">-RM ${Number(t.amount).toFixed(2)}</span></div>
+  `).join('') : '<p class="text-xs text-center py-2" style="color:var(--muted);">Belum ada rekod.</p>';
+
+  // Exercise
+  document.getElementById('exercise-progress').textContent = `${state.exercises.length}/2`;
+  document.getElementById('exercise-list').innerHTML = state.exercises.map(e => `<div class="text-xs p-2 rounded-lg bg-white/70 flex justify-between"><span>${escapeHtml(e.type)} (${e.date})</span><button onclick="deleteExercise('${e.id}')" class="opacity-40">×</button></div>`).join('');
+
+  // Alarms
+  document.getElementById('alarm-list').innerHTML = state.alarms.map(a => `
+    <div class="flex justify-between items-center p-2 rounded-xl bg-black/5 text-xs">
+      <span><strong>${a.time}</strong> — ${escapeHtml(a.label)}</span>
+      <button onclick="deleteAlarm('${a.id}')" class="text-red-500 font-bold px-1">×</button>
+    </div>
+  `).join('');
+}
+
+function switchTab(tab) {
+  ['home','work','money','plan'].forEach(t => {
+    document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+    document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
+  });
+}
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+function openQuickAdd(m='task') { openModal('modal-add'); setAddMode(m); }
+function setAddMode(mode) {
+  ['task','expense','wealth'].forEach(m => {
+    document.getElementById(`form-${m}`).classList.toggle('hidden', m !== mode);
+    const b = document.getElementById(`mode-${m}`);
+    b.style.background = m === mode ? 'var(--accent)' : 'var(--accent-soft)';
+    b.style.color = m === mode ? '#fff' : 'var(--accent)';
+  });
+}
+function toggleFullSchedule() { showFullSchedule = !showFullSchedule; document.getElementById('btn-toggle-sched').textContent = showFullSchedule ? 'Tutup' : 'Lihat semua'; render(); }
+function markNextRoutineDone() { const r = state.routines.find(x => !x.done); if (r) { r.done = true; save('Alhamdulillah, selesai ✓'); } }
+function toggleRoutine(id) { const r = state.routines.find(x => x.id === id); if (r) { r.done = !r.done; save(); } }
+function addTask() { const v = document.getElementById('task-title').value.trim(); if (!v) return; state.tasks.push({ id: Date.now().toString(), title: v, done: false }); document.getElementById('task-title').value = ''; closeModal('modal-add'); save('Task ditambah'); }
+function toggleTask(id) { const t = state.tasks.find(x => x.id === id); if (t) { t.done = !t.done; save(); } }
+function deleteTask(id) { state.tasks = state.tasks.filter(x => x.id !== id); save(); }
+function addNote() { const i = document.getElementById('quick-note-input'); const v = i.value.trim(); if (!v) return; state.notes.push({ id: Date.now().toString(), text: v }); i.value = ''; save('Parked 📌'); }
+function deleteNote(id) { state.notes = state.notes.filter(x => x.id !== id); save(); }
+function fallbackCopy(text, btn) {
+  const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly','');
+  ta.style.position = 'fixed'; ta.style.left = '-9999px'; document.body.appendChild(ta);
+  ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+  try { document.execCommand('copy'); if (btn) { const o = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(()=>btn.textContent=o, 1200); } showToast('Copied ✓'); } catch(e) { window.prompt('Copy:', text); }
+  ta.remove();
+}
+function copyNote(id, btn) { const n = state.notes.find(x => x.id === id); if (n) fallbackCopy(n.text, btn); }
+function copyAllNotes(btn) { if (!state.notes.length) return; fallbackCopy(state.notes.map(n=>`• ${n.text}`).join('\n'), btn); }
+function setYsBranch(b) { state.ysBranch = b; render(); }
+function toggleYsTask(id) { const t = state.ysTasks.find(x => x.id === id); if (t) { t.done = !t.done; save(); } }
+function addYsTask() { const i = document.getElementById('ys-new-task'); const v = i.value.trim(); if (!v) return; state.ysTasks.push({ id: Date.now().toString(), branch: state.ysBranch === 'All' ? 'Kuantan' : state.ysBranch, text: v, done: false }); i.value = ''; save('Added!'); }
+function deleteYsTask(id) { state.ysTasks = state.ysTasks.filter(x => x.id !== id); save(); }
+function saveBudget() { state.budget = Number(document.getElementById('input-budget').value||0); state.savingsTarget = Number(document.getElementById('input-savings-target').value||0); save('Bajet dikemaskini'); }
+function addTransaction() { const d = document.getElementById('tx-desc').value.trim(), a = Number(document.getElementById('tx-amount').value); if (!d||!a) return; state.transactions.push({ id: Date.now().toString(), date: getTodayStr(), desc: d, amount: a, category: document.getElementById('tx-category').value }); closeModal('modal-add'); save('Direkod'); }
+function updateWealth() { state.wealth[document.getElementById('wealth-account').value] = Number(document.getElementById('wealth-amount').value||0); closeModal('modal-add'); save('Baki dikemaskini'); }
+function addExercise() { const i = document.getElementById('ex-type'); const v = i.value.trim(); if (!v) return; state.exercises.push({ id: Date.now().toString(), date: getTodayStr(), type: v }); i.value = ''; save('Mantap! 💪'); }
+function deleteExercise(id) { state.exercises = state.exercises.filter(x => x.id !== id); save(); }
+function applyPresetBg(k) { state.customBg = TRAVEL_PRESETS[k]; closeModal('modal-theme'); save('Wallpaper ditukar ✨'); }
+function clearCustomBg() { state.customBg = ''; closeModal('modal-theme'); save('Reset'); }
+function setDayMode(m) { state.dayMode = m; document.getElementById('badge-mode').textContent = m.toUpperCase(); closeModal('modal-theme'); }
+
+// Alarms (Web Audio Chime)
+function testAlarmSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.4);
+    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.0);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 1.0);
+    showToast('🔊 Alarm chime tested!');
+  } catch (e) { showToast('Tap screen dulu untuk benarkan audio'); }
+}
+function addAlarm() {
+  const t = document.getElementById('alarm-time').value, l = document.getElementById('alarm-label').value.trim() || 'Reminder';
+  if (!t) return;
+  state.alarms.push({ id: Date.now().toString(), time: t, label: l, triggeredDate: '' });
+  document.getElementById('alarm-label').value = '';
+  save('Alarm diset! ⏰');
+}
+function deleteAlarm(id) { state.alarms = state.alarms.filter(a => a.id !== id); save(); }
+setInterval(() => {
+  const now = new Date();
+  const hhmm = now.toTimeString().slice(0, 5), today = getTodayStr();
+  state.alarms.forEach(a => {
+    if (a.time === hhmm && a.triggeredDate !== today) {
+      a.triggeredDate = today;
+      localStorage.setItem('founder_os_v7', JSON.stringify(state));
+      testAlarmSound();
+      alert(`⏰ ALARM: ${a.label} (${a.time})`);
+    }
+  });
+}, 15000);
+
+function exportICS() {
+  const d = getTodayStr().replace(/-/g, '');
+  let ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//FOUNDER OS//MY\r\n';
+  state.alarms.forEach(a => {
+    const t = a.time.replace(':', '') + '00';
+    ics += 'BEGIN:VEVENT\r\nSUMMARY:' + a.label + '\r\nDTSTART:' + d + 'T' + t + '\r\nDTEND:' + d + 'T' + t + '\r\nBEGIN:VALARM\r\nTRIGGER:-PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:' + a.label + '\r\nEND:VALARM\r\nEND:VEVENT\r\n';
+  });
+  ics += 'END:VCALENDAR';
+  const blob = new Blob([ics], { type: 'text/calendar' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'founder_os_alarms.ics'; a.click();
+  showToast('Fail .ics siap! Buka untuk sync alarm.');
+}
+
+// Focus Timer
+let focusSecs = 300, fInt = null;
+function openFocusModal() { openModal('modal-focus'); document.getElementById('focus-display').textContent = '05:00'; }
+function closeFocus() { clearInterval(fInt); fInt = null; closeModal('modal-focus'); }
+function resetFocusTimer() { clearInterval(fInt); fInt = null; focusSecs = 300; document.getElementById('focus-display').textContent = '05:00'; document.getElementById('focus-toggle-btn').textContent = 'Start'; }
+function toggleFocusTimer() {
+  if (fInt) { clearInterval(fInt); fInt = null; document.getElementById('focus-toggle-btn').textContent = 'Resume'; }
+  else {
+    document.getElementById('focus-toggle-btn').textContent = 'Pause';
+    fInt = setInterval(() => {
+      if (focusSecs > 0) { focusSecs--; document.getElementById('focus-display').textContent = `${String(Math.floor(focusSecs/60)).padStart(2,'0')}:${String(focusSecs%60).padStart(2,'0')}`; }
+      else { clearInterval(fInt); fInt = null; testAlarmSound(); showToast('Fokus selesai! ✨'); }
+    }, 1000);
+  }
+}
+
+function exportExcel() {
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.transactions.length ? state.transactions : [{ Note: 'Empty' }]), 'Transactions');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.ysTasks), 'YS_Autoworld');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.notes.length ? state.notes : [{ Note: 'Empty' }]), 'Notes');
+  XLSX.writeFile(wb, `FOUNDER_OS_${getTodayStr()}.xlsx`);
+  showToast('Excel exported!');
+}
+
+render();
+</script>
+</body>
+</html>
